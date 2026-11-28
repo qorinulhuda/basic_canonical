@@ -1,0 +1,530 @@
+---
+title: 'Praktikum 12 APG : Analisis Korelasi Kanonik'
+author: "Qorinul Huda"
+date: "2022-11-21"
+#output: html_document
+output: rmdformats::readthedown
+---
+
+<marquee width="800" height="40">Terkadang Ambisi Tinggi dapat Menjatuhkan ke Jurang Terdalam, Lakukan versi terbaik dan Tetaplah Bersyukur</marquee>
+
+
+<div><img src="foto.jpeg" width="100"  alt="My Image" /></div>
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message=FALSE, warning=FALSE)
+```
+
+# _Pengantar_ {.tabset .tabset-fade .tabset-pills}
+
+<h4>Summary AKK</h4>
+<iframe src="Summary AKK.pdf" width="800" height="400"></iframe>
+
+# _Penerapan 1_ {.tabset .tabset-fade .tabset-pills}
+
+![](1.png)
+
+## Partisi Matrix
+
+```{r}
+r11 = matrix(c(1,0.8,0.8,1),2,2)
+r11
+r22 = matrix(c(1,0.37,0.21,0.37,1,0.35,0.21,0.35,1),3,3)
+r22
+r12 = matrix(c(0.26,0.33,0.67,0.59,0.34,0.34),2,3)
+r12
+r21 = t(r12)
+r21
+```
+## Korelasi Kanonik, Pasangan Variabel Kanonik
+
+### Cari nilai eigen dan vektor eigen
+
+```{r}
+# Cari nilai dan vektor eigen r11 
+eig.r11 = eigen(r11)$values
+eig.r11
+ve.r11=matrix(c(eigen(r11)$vectors),2,2)
+ve.r11
+
+# Cari nilai dan vektor eigen r22
+eig.r22 = eigen(r22)$values
+eig.r22
+ve.r22 = matrix(c(eigen(r22)$vectors),3,3)
+ve.r22
+```
+
+### Mencari kor11^-1/2 dan kor22^-1/2
+
+```{r}
+#Cara 1 (Manual)
+
+r11_sq=1/sqrt(eig.r11[1])*ve.r11[,1]%*%t(ve.r11[,1]) +  1/sqrt(eig.r11[2])*ve.r11[,2]%*%t(ve.r11[,2])
+r11_sq
+r22_sq = 1/sqrt(eig.r22[1])*ve.r22[,1]%*%t(ve.r22[,1]) +  1/sqrt(eig.r22[2])*ve.r22[,2]%*%t(ve.r22[,2]) + 1/sqrt(eig.r22[3])*ve.r22[,3]%*%t(ve.r22[,3])
+r22_sq
+
+#Cara 2 (Otomatis)
+
+library(expm)
+r11_sq2=solve(sqrtm(r11))
+r11_sq2
+r22_sq2=solve(sqrtm(r22))
+r22_sq2
+```
+
+### Cari matriks M dan N
+
+```{r}
+M = r11_sq%*%r12%*%solve(r22)%*%r21%*%r11_sq
+M
+N = r22_sq%*%r21%*%solve(r11)%*%r12%*%r22_sq
+```
+
+### Menentukan nilai a dan b
+
+```{r}
+# Menentukan a
+a1 = eigen(M)$vectors[,1]%*%r11_sq  #For U1
+a1
+a2 = eigen(M)$vectors[,2]%*%r11_sq  #For U2
+a2
+
+# Mennetukan b
+
+#Cara 1
+
+b1 = solve(r22)%*%r21%*%t(a1)
+b1
+#Cek asumsi bahwa Var(V1)=1
+var.v1 = t(b1)%*%r22%*%b1
+var.v1 #tidak sama dengan 1
+#Penyesuaian
+b1.new = (1/sqrt(var.v1))%*%t(b1)
+b1.new
+
+b2 = solve(r22)%*%r21%*%t(a2)
+b2
+#Cek asumsi bahwa Var(V2)=1
+var.v2 = t(b2)%*%r22%*%b2
+var.v2 #tidak sama dengan 1
+#Penyesuaian
+b2.new = (1/sqrt(var.v2))%*%t(b2)
+b2.new
+
+# Cara 2
+
+b1.cara2 = eigen(N)$vectors[,1]%*%r22_sq
+b1.cara2
+b2.cara2 = eigen(N)$vectors[,2]%*%r22_sq
+b2.cara2
+```
+
+### Menghitung Korelasi Kanonik
+
+```{r}
+#Korelasi Gugus U1 dan V1
+
+# Cara 1
+var.U1 = a1%*%r11%*%t(a1)
+var.V1 = b1.new%*%r22%*%t(b1.new)
+var.V1
+cov.U1.V1 = a1%*%r12%*%t(b1.new)
+cov.U1.V1
+cor.U1.V1 = cov.U1.V1/(sqrt(var.U1)*sqrt(var.V1))
+cor.U1.V1
+
+# Cara 2
+sqrt(eigen(M)$values[1])
+# Jadi korelasi antara gugus pertama U1 dan V1 sebesar 0,678
+
+#Korelasi Gugus U2 dan V2
+
+# Cara 1
+var.U2 = a2%*%r11%*%t(a2)
+var.V2 = b2.new%*%r22%*%t(b2.new)
+var.V2
+cov.U2.V2 = a2%*%r12%*%t(b2.new)
+cov.U2.V2
+cor.U2.V2 = cov.U2.V2/(sqrt(var.U2)*sqrt(var.V2))
+cor.U2.V2
+
+# Cara 2
+sqrt(eigen(M)$values[2])
+# Jadi korelasi antara gugus pertama U2 dan V2 sebesar 0,188
+```
+
+## Menguji Signifikansi Korelasi Kanonik
+
+![](2.png)
+
+![](3.png)
+
+# _Penerapan 2_ {.tabset .tabset-fade .tabset-pills}
+
+Digunakan dataset chemicaldata (Box and Youle 1955; Rencher2002) yang terdapat
+pada package ACSWR. Dataset chemicaldata berisi hasil eksperimen reaksi kimia,
+dimana dalam eksperimen ini variabel yang digunakan adalah :
+X1 = temperatur
+X2 = konsentrasi zat
+X3 = waktu
+Y1= persentase material yang tidak berubah
+Y2 = persentase material yang berubah sesuai yang diharapkan
+Y3 = persentase material yang berubah tidak sesuai yang diharapkan
+Misal kita ingin mengetahui besarnya korelasi antara kelompok variabel input (X)
+dengan kelompok variabel output (Y), maka dengan R pengerjaannya sebagai berikut:
+
+## Dataset
+
+```{r}
+library(CCA)
+library(candisc)
+library(ACSWR)
+
+#Load dataset
+data(chemicaldata)
+chem = chemicaldata
+chem
+X <- chem[,4:6]
+Y <- chem[,1:3]
+
+# Persebaran Data
+library(GGally)
+ggpairs(X)
+ggpairs(Y)
+```
+
+## Keterkaitan Linier
+
+```{r}
+library(CCA)
+correl<-matcor(X,Y)
+correl
+img.matcor(correl,type=2)
+```
+
+## AKK
+
+```{r}
+#Analisis Korelasi Kanonik
+chem_cc2 <- candisc::cancor(X, Y)
+summary(chem_cc2)
+```
+
+## korelasi antara variabel asal dengan variat kanoniknya
+
+```{r}
+res.cc <- cc(X, Y)
+#Korelasi X dan U
+res.cc$scores$corr.X.xscores
+
+#Korelasi Y dan V
+res.cc$scores$corr.Y.yscores
+
+#Korelasi X dan V
+res.cc$scores$corr.X.yscores
+
+#Korelasi Y dan U
+res.cc$scores$corr.Y.xscores
+```
+<h4>Interpretasi Penerapan 2</h4>
+<iframe src="Korelasi Kanonik.pdf" width="800" height="400"></iframe>
+
+# _Penerapan 3_ {.tabset .tabset-fade .tabset-pills}
+
+* Menghitung variasi kanonik dan korelasi kanonik untuk variabel yang di standarisasi. 
+
+![](4.png)
+
+```{r}
+R11 = matrix(c(1,0.4,0.4,1),2,2)
+R11
+R12 = matrix(c(0.5,0.3,0.6,0.4),2,2)
+R12
+R21 = t(R12)
+R21
+R22 = matrix(c(1,0.2,0.2,1),2,2)
+R22
+```
+```{r}
+library(expm)
+R11_sq=solve(sqrtm(R11))
+R11_sq
+R22_sq=solve(sqrtm(R22))
+R22_sq
+```
+```{r}
+Mr = R11_sq%*%R12%*%solve(R22)%*%R21%*%R11_sq
+Mr
+
+# Korelasi variabel pasangan variabel kanonik pertama
+Cor.U1.V1 = sqrt(eigen(Mr)$values[1])
+Cor.U1.V1
+
+# Korelasi variabel pasangan variabel kanonik kedua
+Cor.U2.V2 = sqrt(eigen(Mr)$values[2])
+Cor.U2.V2
+```
+* Coba lanjutkan sendiri sampai mendapatkan pasangan gugus kanonik pertama U1 dan V1 :
+
+![](5.png)
+
+```{r}
+A.Z = matrix(c(0.86,0.28),1,2)
+A.Z
+B.Z = matrix(c(0.54,0.74),1,2)
+B.Z
+
+# Korelasi antara variabel yang distandarisasi dengan variabel kanonik
+
+cor.U1.z1 = A.Z %*% R11
+cor.U1.z2 = A.Z %*% R12
+cor.U1.z1 #Korelasi U1 sangat besar 
+cor.U1.z2
+
+cor.V1.z2 = B.Z %*% R22
+cor.V1.z2
+cor.V1.z1 = B.Z %*% R21
+cor.V1.z1
+```
+
+# _Penerapan 4 (Soal UAS)_ {.tabset .tabset-fade .tabset-pills}
+
+## Soal 1 2017
+
+Output terlampir akan digunakan untuk mempelajari hubungan secara simultan antara suku bunga deposito, laju inflasi, kurs rupiah terhadap dollar dengan harga lima saham unggulan pada 3 tahun terakhir. 
+
+![](6.png)
+
+![](7.png)
+
+![](8.png)
+
+![](9.png)
+
+![](10.png)
+
+![](11.png)
+
+![](12.png)
+
+## Soal 2 2019
+
+![](13.png)
+
+### Buat partisi matrix nya
+
+```{r}
+r11<-matrix(c(1,0.5,0.5,1),2,2)
+r22<-matrix(c(1,0.37,0.21, 0.37,1,0.35,0.21,0.35,1),3,3)
+r21<-matrix(c(0.56,0.67,0.84,0.43,0.59,0.74),3,2)
+r11
+r22
+r21
+```
+
+### Mencari nilai Gugus Variabel
+
+```{r}
+#r11
+eig1<-matrix(c(eigen(r11)$values),1,2)
+eig1
+ve11<-matrix(c(eigen(r11)$vectors),2,2)
+ve11
+
+#r22
+eig2<-matrix(c(eigen(r22)$values),1,3)
+eig2
+ve22<-matrix(c(eigen(r22)$vectors),3,3)
+ve22
+
+# Cara 1
+r11_sq<-1/sqrt(eig1[,1])*ve11[,1]%*%t(ve11[,1]) +  1/sqrt(eig1[,2])*ve11[,2]%*%t(ve11[,2])
+r11_sq
+
+# Cara 2
+r11_sq=solve(sqrtm(r11))
+
+# M
+M<-r11_sq%*%t(r21)%*%solve(r22)%*%r21%*%r11_sq
+M
+
+# Korelasi Kanonik
+sqrt(eigen(M)$values[1])
+# Sehingga korelasi antara dua gugus pertama sebesar 1
+
+sqrt(eigen(M)$values[2])
+# Sehingga korelasi antara dua gugus kedua sebesar 0,07
+```
+
+### Menentukan a1, a2, b1, b2
+
+```{r}
+a1=eigen(M)$vectors[,1]%*%r11_sq
+a1
+a2=eigen(M)$vectors[,2]%*%r11_sq
+a2
+
+# Cara 1 Teribet
+b1=solve(r22)%*%r21%*%t(a1)
+b1
+# Cek apakah var(V1)=1
+var.v1=t(b1)%*%r22%*%b1
+var.v1 #Hasil tidak sama dengan 1
+b1_new=(1/sqrt(as.numeric(var.v1)))*b1
+b1_new
+# Cek apakah var(V1)=1 --> untuk memastikan aja sih gays
+t(b1_new)%*%r22%*%b1_new
+
+b2=solve(r22)%*%r21%*%t(a2)
+b2
+var_v2=t(b2)%*%r22%*%b2
+var_v2
+b2_new=(1/sqrt(as.numeric(var_v2)))*b2
+b2_new
+
+# Cara 2 : Paling disarankan
+r22_sq=solve(sqrtm(r22))
+r22_sq
+N=r22_sq%*%r21%*%solve(r11)%*%t(r21)%*%r22_sq
+N
+b1=eigen(N)$vectors[,1]%*%r22_sq
+b1
+b2=eigen(N)$vectors[,2]%*%r22_sq
+b2
+b3=eigen(N)$vectors[,3]%*%r22_sq
+b3
+```
+![](14.png)
+
+## Soal 3
+
+![](17.png)
+
+### Bagian A
+
+![](18.png)
+
+```{r}
+#Matriks R
+R = matrix(c(1,.56,.68,.72,
+             .56,1,.55,.58,
+             .68,.55,1,.98,
+             .72,.58,.98,1),4,4)
+R
+
+# Partisi Matrix
+R11 = R[1:2,1:2]
+R11
+R12 = R[1:2,3:4]
+R22
+R21 = R[3:4,1:2]
+R21
+R22 = R[3:4,3:4]
+R22
+```
+
+![](19.png)
+
+```{r}
+sqrt.inv.R11 = solve(sqrtm(R11))
+sqrt.inv.R11
+sqrt.inv.R22 = solve(sqrtm(R22))
+sqrt.inv.R22
+M1 = sqrt.inv.R11%*%R12%*%solve(R22)%*%R21%*%sqrt.inv.R11
+M1
+M2 = sqrt.inv.R22%*%R21%*%solve(R11)%*%R12%*%sqrt.inv.R22
+M2
+```
+```{r}
+rho1 = sqrt(eigen(M1)$values[1])
+rho1
+rho2 = sqrt(eigen(M1)$values[2])
+rho2
+```
+![](20.png)
+
+```{r}
+eigen.M1=eigen(M1)
+eigen.M2 = eigen(M2)
+e1 = eigen.M1$vectors[,1]
+e2 = eigen.M1$vectors[,2]
+f1 = eigen.M2$vectors[,1]
+f2 = eigen.M2$vectors[,2]
+a1 = e1%*%sqrt.inv.R11
+b1 = f1%*%sqrt.inv.R22
+a2 = e2%*%sqrt.inv.R11
+b2 = f2%*%sqrt.inv.R22
+A = matrix(c(a1,b1),2,2)
+A
+```
+
+![](21.png)
+
+```{r}
+B = matrix(c(a2,b2),2,2)
+B
+```
+!![](22.png)
+
+### Bagian B
+
+![](23.png)
+
+```{r}
+R.U.X = a1%*%R11
+R.U.X
+R.U.Y = a1%*%R12
+R.U.Y
+R.V.X = b1%*%R21
+R.V.X
+R.V.Y = b1%*%R22
+R.V.Y
+```
+![](24.png)
+
+![](25.png)
+
+# _Penerapan 5 Latihan di Modul_ {.tabset .tabset-fade .tabset-pills}
+
+![](15.png)
+
+# _Penerapan 6 Latihan di PPT_ {.tabset .tabset-fade .tabset-pills}
+
+![](16.png)
+
+```{r}
+# Input Partisi Matrix
+s11 = matrix(c(8,2,2,5),2,2)
+s12 = matrix(c(3,1,-1,3),2,2)
+s21 = t(s12)
+s22 = matrix(c(6,-2,-2,7),2,2)
+s11
+s12
+s21
+s22
+
+# Cari a dan b
+s11_sq = solve(sqrtm(s11))
+s11_sq
+s22_sq = solve(sqrtm(s22))
+s22_sq
+Ms1 = s11_sq%*%s12%*%solve(s22)%*%s21%*%s11_sq
+Ms1
+Ms2 = s22_sq%*%s21%*%solve(s11)%*%s12%*%s22_sq
+Ms2
+a1 = eigen(Ms1)$vectors[,1]%*%s11_sq
+a1
+b1 = eigen(Ms2)$vectors[,1]%*%s22_sq
+b1
+a2 = eigen(Ms1)$vectors[,2]%*%s11_sq
+a2
+b2 = eigen(Ms2)$vectors[,2]%*%s22_sq
+b2
+
+# Korelasi kanonik
+r1 = sqrt(eigen(Ms1)$values[1])
+r1
+r2 = sqrt(eigen(Ms1)$values[2])
+r2
+```
+
